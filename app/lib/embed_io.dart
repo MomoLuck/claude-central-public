@@ -46,7 +46,7 @@ class _EmbedState extends State<_Embed> {
             e.proceed();
           } else {
             e.cancel();
-            widget.onError('certificate does not match tthe owner's central');
+            widget.onError('certificate does not match this central');
           }
         },
         onWebResourceError: (e) {

@@ -5,7 +5,7 @@ description: The user's own servers (Hosts page in the app). Use when the user a
 
 # hosts
 
-The user keeps their servers on the Hosts page of tthe owner's central. Each one is a `Host` entry in
+The user keeps their servers on the Hosts page of this central. Each one is a `Host` entry in
 `~/.ssh/central_hosts` (pulled into `~/.ssh/config` by an `Include`), so `ssh <name>` just works:
 
 ```bash

@@ -247,7 +247,7 @@ class Store extends ChangeNotifier {
     try {
       res = await http.Response.fromStream(await _c!.send(r).timeout(wait));
     } catch (e) {
-      throw ApiError(net.certError(e) ? 'certificate does not match tthe owner's central' : 'central is not reachable', 0);
+      throw ApiError(net.certError(e) ? 'certificate does not match this central' : 'central is not reachable', 0);
     }
     if (res.statusCode == 401 && paired && path != '/api/pair') {
       await unpair(local: true);
