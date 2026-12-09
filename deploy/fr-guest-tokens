@@ -1,0 +1,20 @@
+#!/bin/bash
+# --- root on the server: one file-reptile token per guest account -> /etc/claude-central-guest/fr/<name> (root:ccguest 640).
+# the guest instance hands it to that guest's sandbox as FR_TOKEN (only his own vaults). removed account = token file gone
+set -euo pipefail
+ETC=/etc/claude-central-guest
+KEY=$(cat /home/central/.config/fr-central/key)
+URL=${FR_URL:-http://fileserver.lan}
+install -d -o root -g ccguest -m 750 "$ETC/fr"
+names=$(jq -r '.accounts[].name' "$ETC/accounts.json" 2>/dev/null || true)
+for n in $names; do
+  [[ $n =~ ^[a-z0-9_-]{1,32}$ ]] || continue
+  [ -s "$ETC/fr/$n" ] && continue
+  t=$(curl -sf -m 10 -X POST "$URL/api/central/user-token" -H "x-fr-central: $KEY" -H 'content-type: application/json' -d "{\"name\":\"$n\"}" | jq -r .token) || continue
+  [ -n "$t" ] && [ "$t" != null ] || continue
+  (umask 027; printf '%s' "$t" > "$ETC/fr/$n.tmp"); chgrp ccguest "$ETC/fr/$n.tmp"; mv "$ETC/fr/$n.tmp" "$ETC/fr/$n"
+done
+for f in "$ETC"/fr/*; do
+  [ -e "$f" ] || continue
+  b=$(basename "$f"); grep -qx -- "$b" <<<"$names" || rm -f -- "$f"
+done

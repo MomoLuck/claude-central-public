@@ -1,0 +1,22 @@
+[Unit]
+Description=claude-central
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# --- sessions run as root so claude can admin the box; HOME stays central's: login, history, devices, tls all live there
+User=root
+WorkingDirectory=/home/central
+Environment=HOME=/home/central
+Environment=PATH=/home/central/.local/bin:/usr/local/bin:/usr/bin:/bin
+# --- address, claude token, file server: written by deploy/setup.sh
+EnvironmentFile=-/etc/claude-central.env
+# --- '-': a broken guard never blocks the start
+ExecStartPre=-/home/central/bin/centrald-guard
+ExecStart=/home/central/bin/centrald
+Restart=always
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

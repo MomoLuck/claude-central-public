@@ -1,0 +1,6 @@
+[Unit]
+Description=claude-central: file-reptile token per guest account
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fr-guest-tokens

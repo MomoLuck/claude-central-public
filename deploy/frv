@@ -1,0 +1,74 @@
+#!/bin/bash
+# --- frv: a guest session's own file-reptile vaults, token in $FR_TOKEN (set by claude-central)
+set -euo pipefail
+URL=${FR_URL:-http://fileserver.lan}
+
+usage() {
+  cat <<'EOF'
+frv vaults                        your vaults
+frv new <name>                    create a vault
+frv ls <vault> [dir]               list a folder
+frv get <vault> <path> [out]       download a file (default: ./name)
+frv put <vault> <file> [dir]       upload a file (taken name -> "name (2)")
+frv mkdir <vault> <dir>            create a folder
+frv rm <vault> <path>              move to the vault trash (30 days)
+EOF
+  exit 1
+}
+
+[ -n "${FR_TOKEN:-}" ] || { echo "no FR_TOKEN: ask the owner (ask-owner) to switch on file-reptile for your account" >&2; exit 2; }
+
+# --- vault by id or by its name (case-insensitive), "Uploads" works as well as 5c7af2be0428
+vid() {
+  curl -sS -H "X-FS-Token: $FR_TOKEN" "$URL/api/vaults" | jq -r --arg v "$1" '[.vaults[] | select(.id == $v or (.name | ascii_downcase) == ($v | ascii_downcase))][0].id // $v'
+}
+
+req() {
+  local vault; vault=$(vid "$1"); shift
+  local out code
+  out=$(mktemp); trap 'rm -f "$out"' RETURN
+  code=$(curl -sS -o "$out" -w '%{http_code}' -H "X-FS-Token: $FR_TOKEN" -H "X-FR-Vault: $vault" "$@")
+  # --- key rotated on the server -> fetch it again once
+  if [ "$code" = 401 ] && [ -z "${FR_RETRY:-}" ]; then
+    rm -f "$KEYF"; FR_RETRY=1 req "$vault" "$@"; return
+  fi
+  if [ "${code:0:1}" != 2 ]; then echo "error $code: $(head -c 300 "$out")" >&2; exit 1; fi
+  cat "$out"
+}
+
+enc() { jq -rn --arg s "$1" '$s|@uri'; }
+
+cmd=${1:-}; [ -n "$cmd" ] || usage; shift
+case $cmd in
+  vaults)
+    curl -sS -H "X-FS-Token: $FR_TOKEN" "$URL/api/vaults" | jq -r '.vaults[] | "\(.id)\t\(.name)"' ;;
+  new)
+    [ $# -ge 1 ] || usage
+    curl -sS -X POST -H "X-FS-Token: $FR_TOKEN" -H "Content-Type: application/json" -d "$(jq -n --arg n "$1" '{name:$n}')" "$URL/api/vault/create" | jq -r .id ;;
+  ls)
+    [ $# -ge 1 ] || usage
+    req "$1" "$URL/api/list?path=$(enc "${2:-}")" | jq -r '.entries[] | "\(if .is_dir then "d" else "-" end) \(.size)\t\(.path)"' ;;
+  get)
+    [ $# -ge 2 ] || usage
+    dst=${3:-$(basename "$2")}
+    req "$1" "$URL/api/download?path=$(enc "$2")" > "$dst"; echo "$dst" ;;
+  put)
+    [ $# -ge 2 ] || usage
+    f=$2; dir=${3:-}; name=$(basename "$f"); size=$(stat -c %s "$f")
+    id=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    chunk=$((8 * 1024 * 1024)); off=0
+    while :; do
+      n=$(( size - off < chunk ? size - off : chunk )); last=0; [ $((off + n)) -ge "$size" ] && last=1
+      r=$(dd if="$f" bs=1M iflag=skip_bytes,count_bytes skip="$off" count="$n" status=none | req "$1" -X POST --data-binary @- -H "Content-Type: application/octet-stream" \
+        "$URL/api/upload/chunk?path=$(enc "$dir")&id=$id&name=$(enc "$name")&offset=$off&last=$last")
+      off=$((off + n))
+      if [ "$last" = 1 ]; then echo "$r" | jq -r .name; break; fi
+    done ;;
+  mkdir)
+    [ $# -ge 2 ] || usage
+    req "$1" -X POST -H "Content-Type: application/json" -d "$(jq -n --arg p "$2" '{path:$p}')" "$URL/api/mkdir" >/dev/null; echo ok ;;
+  rm)
+    [ $# -ge 2 ] || usage
+    req "$1" -X POST -H "Content-Type: application/json" -d "$(jq -n --arg p "$2" '{path:$p}')" "$URL/api/delete" >/dev/null; echo "trashed $2" ;;
+  *) usage ;;
+esac

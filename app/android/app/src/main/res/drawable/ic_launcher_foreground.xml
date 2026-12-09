@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- hub: gradient core, four coloured sessions; 512 design scaled to the 72dp visible part of the 108dp layer -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:pathData="M256,256L150,150M256,256L362,150M256,256L150,362M256,256L362,362"
+            android:strokeColor="#D3DEFF" android:strokeWidth="26" android:strokeLineCap="round"/>
+        <path android:fillColor="#FF6B57" android:pathData="M106,150a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z"/>
+        <path android:fillColor="#FFC233" android:pathData="M318,150a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z"/>
+        <path android:fillColor="#22C58B" android:pathData="M106,362a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z"/>
+        <path android:fillColor="#3FA9FF" android:pathData="M318,362a44,44 0,1 0,88 0a44,44 0,1 0,-88 0z"/>
+        <path android:pathData="M168,256a88,88 0,1 0,176 0a88,88 0,1 0,-176 0z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear"
+                    android:startX="168" android:startY="168"
+                    android:endX="344" android:endY="344"
+                    android:startColor="#4D8DFF" android:endColor="#6A3DF0"/>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.28" android:pathData="M202,232a30,30 0,1 0,60 0a30,30 0,1 0,-60 0z"/>
+    </group>
+</vector>

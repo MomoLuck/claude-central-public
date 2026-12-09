@@ -1,0 +1,25 @@
+#!/usr/bin/python3 -I
+# --- central-report <folder> <title> < report.md: files a report into a folder of the session list, no claude turn
+# same token + cert as other report scripts; CENTRAL_URL, CENTRAL_TOKEN_FILE, CENTRAL_CA for a test instance
+import json, os, ssl, sys, urllib.error, urllib.request
+
+if len(sys.argv) != 3 or sys.stdin.isatty():
+    print("usage: central-report <folder> <title> < report.md\nfolders: auto-fixes, waechter, chores, notizen, mc reviews", file=sys.stderr)
+    sys.exit(1)
+folder, title = sys.argv[1], sys.argv[2]
+text = sys.stdin.read()
+if not text.strip():
+    print("empty report", file=sys.stderr); sys.exit(1)
+
+url = os.environ.get("CENTRAL_URL", "https://127.0.0.1:7878")
+tok = open(os.environ.get("CENTRAL_TOKEN_FILE", "/root/.config/claude-central/auto-resume.token")).read().strip()
+ctx = None
+if url.startswith("https"):
+    ctx = ssl.create_default_context(cafile=os.environ.get("CENTRAL_CA", "/home/central/.local/share/claude-central/tls.crt")); ctx.check_hostname = False
+req = urllib.request.Request(f"{url}/api/reports", method="POST", data=json.dumps({"folder": folder, "title": title, "text": text}).encode(),
+                             headers={"authorization": f"Bearer {tok}", "content-type": "application/json"})
+try:
+    with urllib.request.urlopen(req, context=ctx, timeout=30) as r: s = json.load(r)
+except urllib.error.HTTPError as e:
+    print(f"central: {e.code} {e.read().decode(errors='replace')}", file=sys.stderr); sys.exit(2)
+print(s["id"])

@@ -1,0 +1,8 @@
+target/
+app/build/
+app/.dart_tool/
+*.tmp
+dist/
+stage/
+app/android/key.properties
+*.jks
