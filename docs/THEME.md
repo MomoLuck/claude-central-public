@@ -1,96 +1,94 @@
-# Theme (App)
+# Theme (app)
 
-Gilt fuer alle Seiten ausser dem Verlauf. Farben stehen in `class C` (main.dart),
-Bausteine in pages.dart: `_label`, `_card`, `_row`, `_kv`, `_dot`.
-Vorbilder: Home Assistant (Entities, Repairs), Uptime Kuma, Gatus,
-Healthchecks, Proxmox-Summary, Tailscale-Machines.
+Applies to every page except the transcript. Colors live in `class C` (main.dart),
+building blocks in pages.dart: `_label`, `_card`, `_row`, `_kv`, `_dot`.
+Inspired by Home Assistant (entities, repairs), Uptime Kuma, Gatus,
+Healthchecks, the Proxmox summary and Tailscale machines.
 
-## Grundsaetze
+## Principles
 
-- Probleme zuerst, Gesundes ist ruhig. Farbe nur dort, wo etwas zu tun ist.
-- Eine Zeile sagt eine Sache. Kein `·`, keine Gedankenstriche, keine Hinweistexte.
-- Werte kurz, relativ ("2m ago"), rechtsbuendig und gedaempft.
-- Kein Glow, keine Verlaeufe, keine Emojis, keine grossen Kennzahlen oben.
+- Problems first, healthy things stay quiet. Color only where something needs doing.
+- One line says one thing. No `·`, no dashes, no hint texts.
+- Values short, relative ("2m ago"), right-aligned and muted.
+- No glow, no gradients, no emojis, no big numbers at the top.
 
-## Abstaende
+## Spacing
 
-| Token | px | wofuer |
+| Token | px | for |
 |---|---|---|
-| xs | 4 | Abstand Marke zu Marke, Label-Einzug |
-| s | 8 | Punkt zu Text, Zeilen-Padding vertikal (einzeilig) |
-| m | 12 | Zeilen-Padding vertikal (mehrzeilig), Icon zu Text |
-| l | 14 | Zeilen-Padding horizontal |
-| gap | 10 | Karte direkt unter zusammengehoeriger Karte (Aktion + Ausgabe) |
-| xl | 16 | Seitenrand |
-| section | 26 | vor einem Abschnitts-Label |
+| xs | 4 | badge to badge, label indent |
+| s | 8 | dot to text, vertical row padding (single line) |
+| m | 12 | vertical row padding (multi line), icon to text |
+| l | 14 | horizontal row padding |
+| gap | 10 | card right below a card it belongs to (action + output) |
+| xl | 16 | page margin |
+| section | 26 | before a section label |
 
-## Schrift (immer Mono, `ts()`)
+## Type (always mono, `ts()`)
 
-| Rolle | Groesse | Gewicht | Farbe |
+| Role | Size | Weight | Color |
 |---|---|---|---|
-| Seitentitel (AppBar) | 15 | 700 | text |
-| Name einer Sache (Host, Geraet, App) | 13.5 | 600 | text |
-| Zeilentext, Wert | 13.5 | 400 | text / muted |
-| Wert rechts, Zeit, Ping | 12.5 | 400 | muted |
-| Zweite Zeile (Adresse, Grund) | 12 | 400 | muted, bei Problem warn/danger |
-| App-Marke | 11.5 | 500 | muted, danger wenn down |
-| Pill ("this device") | 11 | 400 | muted |
-| Abschnitts-Label | 11.5 | 700, GROSS, Abstand .8 | muted |
+| page title (app bar) | 15 | 700 | text |
+| name of a thing (host, device, app) | 13.5 | 600 | text |
+| row text, value | 13.5 | 400 | text / muted |
+| value on the right, time, ping | 12.5 | 400 | muted |
+| second line (address, reason) | 12 | 400 | muted, warn/danger on a problem |
+| app badge | 11.5 | 500 | muted, danger when down |
+| pill ("this device") | 11 | 400 | muted |
+| section label | 11.5 | 700, UPPERCASE, spacing .8 | muted |
 
-## Zeilen
+## Rows
 
-- `_kv` Schluessel/Wert: min 46.
-- Aktion oder Zeile mit Icon: min 48-52, Padding 8.
-- Mehrzeilige Zeile (Host, App ohne Host, Geraet): min 60, Padding 12
+- `_kv` key/value: min 46.
+- Action or row with an icon: min 48-52, padding 8.
+- Multi-line row (host, app without host, device): min 60, padding 12
   (`_row(pad: 12)`).
-- Trenner 1 px `border` zwischen Zeilen derselben Karte, keine verschachtelten
-  Karten.
+- 1 px `border` divider between rows of the same card, no nested cards.
 
-## Karten und Labels
+## Cards and labels
 
-- Karte: `panel`, Radius 12, 1 px `border`, kein Schatten. Eine Karte = eine
-  Gruppe gleicher Dinge (alle Hosts, alle Aktionen).
-- Label ueber der Karte nur, wenn die Seite mehr als eine Gruppe hat. Rechts im
-  Label hoechstens eine Zahl.
+- Card: `panel`, radius 12, 1 px `border`, no shadow. One card = one group of
+  the same things (all hosts, all actions).
+- Label above a card only when the page has more than one group. At most a
+  number on the right of the label.
 
-## Zustand
+## State
 
-| Zustand | Form | Farbe |
+| State | Shape | Color |
 |---|---|---|
-| Host erreichbar | runder Punkt 8 | ok |
-| Host kein Zugang | runder Punkt | warn |
-| Host down | runder Punkt | muted (offline ist kein Fehler) |
-| App up / down / unbekannt | Fenster-Symbol 14 (`web_asset`) | ok / danger / muted |
-| App down neben dem Host | Marke mit Rahmen in danger | danger |
+| host reachable | round dot 8 | ok |
+| host, no access | round dot | warn |
+| host down | round dot | muted (offline is not an error) |
+| app up / down / unknown | window icon 14 (`web_asset`) | ok / danger / muted |
+| app down next to its host | outlined badge in danger | danger |
 
-- Host und App haben verschiedene Formen, damit zwei Farben in einer Zeile
-  nicht verwechselt werden.
-- Rot nur bei echtem Fehler: App down, `level: error` vom Adapter, fehlgeschlagene
-  Aktion. Gelb fuer "warn" (kein Zugang, Update da, Zertifikat bald ab).
+- Hosts and apps use different shapes so two colors in one row can't be mixed up.
+- Red only for a real error: app down, `level: error` from the adapter, a failed
+  action. Yellow for "warn" (no access, update available, certificate expiring).
 
-## Fehler und Hinweise
+## Errors and notes
 
-- In Listen: eine farbige zweite Zeile mit dem Grund, bei mehreren Apps mit dem
-  App-Namen gedaempft davor.
-- Auf Detailseiten: direkt unter der Zustandszeile, mit Icon
-  (`error_outline` / `warning_amber`), vor allen normalen Werten.
+- In lists: a colored second line with the reason, with several apps the muted
+  app name in front.
+- On detail pages: right below the state row, with an icon
+  (`error_outline` / `warning_amber`), before all normal values.
 
-## Verlauf und Messwerte
+## History and metrics
 
-- Uptime als Balkenreihe (`_upBar`), ein Balken pro Zeitfenster, grau = keine
-  Daten. Zahl darueber, Balken antippbar fuer das Fenster.
-- Auslastung als kleiner Balken 44x5 neben der Zahl statt "49% used", Farbe erst
-  ab 85 % (warn) / 95 % oder `level: error` (danger).
-- Kurve (Antwortzeit) erst ab 6 Messpunkten, vorher nur die Zahl.
+- Uptime as a row of bars (`_upBar`), one bar per time slot, grey = no data.
+  Number above, tapping a bar shows its slot.
+- Load as a small 44x5 bar next to the number instead of "49% used", colored only
+  from 85 % (warn) / 95 % or `level: error` (danger).
+- A curve (response time) only from 6 data points on, before that just the number.
 
-## Interaktion
+## Interaction
 
-- Ganze Zeile tippbar, wenn sie genau ein Ziel hat; sonst die Marken.
-- Entfernen immer mit Bestaetigung. In Listen, wo das X neben Zustand und
-  Marken draengt (Hosts), nur im Edit-Modus (Stift in der AppBar).
-- Host mit mehreren Apps: Zeile antippen zeigt die Apps mit Adresse, Version
-  und 24h-Uptime, die Marke fuehrt direkt hin.
-- Kontextmenue: Rechtsklick am PC = Menue im App-Stil am Zeiger (`appMenu`),
-  langes Druecken am Handy = Sheet. Hosts: Review/Delete app, ohne App Create app.
-- Theme-Wechsel: Kreis waechst aus der Mitte des angetippten Knopfs (420 ms,
-  auch bei reduzierter Bewegung).
+- The whole row is tappable when it has exactly one target, otherwise the badges are.
+- Removing always asks first. In lists where an X would crowd state and badges
+  (hosts), only in edit mode (pencil in the app bar).
+- Host with several apps: tapping the row shows the apps with address, version
+  and 24h uptime, the badge goes straight there.
+- Context menu: right click on a PC = app-style menu at the pointer (`appMenu`),
+  long press on the phone = sheet. Hosts: review/delete app, without an app create app.
+- Theme switch: a circle grows from the center of the tapped button (420 ms,
+  also with reduced motion).

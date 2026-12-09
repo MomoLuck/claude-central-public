@@ -1,11 +1,11 @@
 # central (app)
 
-Flutter-App fuer claude-central: Android-APK und Web (centrald liefert `build/web` unter `<data>/web` aus).
+Flutter app for claude-central: Android APK and web (centrald serves `build/web` from `<data>/web`).
 
-- bauen: `flutter build web --release` bzw. `flutter build apk --release --target-platform android-arm64`
-  (Version setzt die CI aus Cargo.toml per `--build-name`)
-- pruefen: `flutter analyze --fatal-infos && flutter test` (laeuft auch in der CI vor dem Build)
-- Zertifikat: beim Koppeln wird der SHA-256 des selbstsignierten Zertifikats gemerkt (TOFU), danach nur noch
-  dieser Pin (Dart-Client, WebView, Android-Watcher)
-- `dart run tool/tls_check.dart https://<central>:7878 <pair-code>`: koppelt testweise, prueft Pin fuer
-  http + websocket, entfernt das Testgeraet wieder
+- build: `flutter build web --release` or `flutter build apk --release --target-platform android-arm64`
+  (CI sets the version from `Cargo.toml` via `--build-name`)
+- check: `flutter analyze --fatal-infos && flutter test` (CI runs this before every build too)
+- certificate: pairing remembers the SHA-256 of the server's self-signed certificate (TOFU), after that only
+  this pin is accepted (Dart client, WebView, Android watcher)
+- `dart run tool/tls_check.dart https://<central>:7878 <pair-code>`: pairs a test device, checks the pin for
+  http + websocket, removes the test device again

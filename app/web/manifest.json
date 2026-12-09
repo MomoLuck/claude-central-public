@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#121212",
     "theme_color": "#121212",
-    "description": "claude-central: Claude-Code-Sessions am Handy und im Browser",
+    "description": "claude-central: Claude Code sessions on your phone and in the browser",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

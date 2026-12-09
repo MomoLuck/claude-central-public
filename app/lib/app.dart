@@ -176,7 +176,7 @@ class ShellState extends State<Shell> {
     final c = col(context);
     final s = store.session;
     final five = (store.usage?['limits'] as List?)?.where((l) => l['kind'] == 'session').firstOrNull;
-    // phone back after a session opened from Wächter: back to that page first
+    // phone back after a session opened from the watch page: back to that page first
     return PopScope(
       canPop: docked || !urls.canBack,
       onPopInvokedWithResult: (did, _) {

@@ -193,11 +193,11 @@ List<InlineSpan> _spans(BuildContext context, String s, TextStyle base, [void Fu
 }
 
 const _boxes = {
-  'frage': 'Deine Entscheidung',
-  'du': 'Für dich zu tun',
-  'ich': 'Mach ich als Nächstes',
-  'owner': 'Für dich',
-  'next': 'Nächste Schritte',
+  'frage': 'Your call',
+  'du': 'For you to do',
+  'ich': 'Next on my side',
+  'owner': 'For you',
+  'next': 'Next steps',
 };
 
 class Md extends StatelessWidget {
@@ -215,8 +215,8 @@ class Md extends StatelessWidget {
     final c = col(context);
     switch (b.k) {
       case _K.p:
-        // --- "**Für dich:** ..." summary: label on its own line, text below
-        final fm = RegExp(r'^(\*\*Für dich:\*\*)\s+').firstMatch(b.text);
+        // --- "**For you:** ..." summary: label on its own line, text below
+        final fm = RegExp(r'^(\*\*For you:\*\*)\s+').firstMatch(b.text);
         if (fm != null) return _inline(context, '${fm[1]}\n${b.text.substring(fm.end)}', base);
         return _inline(context, b.text, base);
       case _K.h:

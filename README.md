@@ -1,197 +1,191 @@
+<div align="center">
+
+<img src="app/web/icons/Icon-192.png" width="96" alt="claude-central logo" />
+
 # claude-central
 
-Ein zentraler Rechner im eigenen Netz, auf dem immer Claude Code bereitsteht,
-bedienbar vom Handy ueber eine eigene App. Mehrere Sessions parallel,
-Freigaben per Fingertipp, Modus-Wechsel (auto usw.), Live-Verbrauch wie bei
-`/usage`. Rein intern (VPN), alles unter eigener Kontrolle.
+**An always-on home for Claude Code, driven from your phone.**
 
-Es sind echte Claude-Code-Sessions mit dem Abo-Login, **nicht** die API.
+[![Release](https://img.shields.io/github/v/release/MomoLuck/claude-central-public?style=flat-square)](https://github.com/MomoLuck/claude-central-public/releases/latest)
+[![Last commit](https://img.shields.io/github/last-commit/MomoLuck/claude-central-public?style=flat-square)](https://github.com/MomoLuck/claude-central-public/commits/main)
+![Rust](https://img.shields.io/badge/server-Rust-555?style=flat-square)
+![Flutter](https://img.shields.io/badge/app-Flutter-555?style=flat-square)
 
+</div>
 
-## Teile
+claude-central runs real Claude Code sessions on a box in your own network and gives you a phone app
+(and a web app) to drive them: several sessions in parallel, approvals with a tap, mode switching,
+live usage like `/usage`. Close the laptop, keep going on the phone.
 
-| Ordner | Was |
+It uses your normal Claude subscription login, **not** the API. It is meant for your LAN or VPN only.
+
+> Not affiliated with Anthropic. You need your own Claude Code login.
+
+## Features
+
+- **Sessions everywhere**: start, read and steer Claude Code sessions from Android or any browser
+- **Looks like Claude Code**: monospace transcript, `●` tool lines, prompt box, mode bar (default / plan / auto ...)
+- **No arrow keys needed**: every prompt, permission and question is tappable
+- **Approvals and questions** land on the device you are using, with notifications on the phone
+- **Usage**: 5h window and weekly limit, polled live
+- **Queue**: type the next message while Claude works, send it now or later
+- **Images**: paste or drop screenshots into the prompt
+- **Hosts and apps**: watch your servers and self-hosted apps, uptime bars, action buttons, autofix sessions when something goes down
+- **Network map** of your machines, proxies and public sites
+- **Laptop bridge**: an MCP server so the Claude on your laptop can hand work over to the central one
+- **Pages**: embed your own small web apps into the menu, sandboxed
+- **Guest accounts** (optional): separate users whose sessions run jailed with bubblewrap
+- **Self-updating** server and app from GitHub releases, with rollback when a new version does not start
+
+## How it works
+
+```
+phone / browser --TLS (pinned)--> centrald --stream-json--> claude -p   (one process per session)
+laptop Claude   --MCP----------->  centrald
+```
+
+| Folder | What |
 | --- | --- |
-| `centrald/` | Server-Dienst (Rust): startet und verwaltet die `claude`-Prozesse, HTTP + WebSocket |
-| `bridge/` | `central`: CLI + MCP-Server fuer den Laptop, damit der dortige Claude dem zentralen Arbeit geben kann |
-| `app/` | Handy-App (Flutter), laeuft auch als Web-App direkt vom Dienst |
-| `deploy/` | systemd-Unit, Setup-, Deploy- und Test-Skripte (`setup.sh` = Einrichtung am Server) (`start-check.sh` = Release-Gate in CI, `smoke.sh` = Hand-Test gegen einen laufenden Dienst mit echtem claude, `fr` = file-reptile-CLI (`FR_URL` = Adresse des Fileservers), `central-report` = Bericht ohne Turn) |
+| `centrald/` | the server (Rust, axum): runs and supervises the `claude` processes, HTTP + WebSocket |
+| `app/` | the app (Flutter), Android APK and web build served by centrald |
+| `bridge/` | `central`: CLI + MCP server for your laptop |
+| `deploy/` | setup, deploy, systemd unit and test scripts |
+| `docs/` | design rules of the app |
 
-```
-Handy-App --VPN--> centrald --stream-json--> claude -p (pro Session ein Prozess)
-Laptop-Claude --MCP--> centrald
-```
+## Install
 
-## Server
-
-Voraussetzung: Debian/Ubuntu, root. Repo auf den Server klonen und:
+You need a Debian or Ubuntu machine with root access, ideally a small VM.
 
 ```sh
+git clone https://github.com/MomoLuck/claude-central-public.git
+cd claude-central-public
 sudo bash deploy/setup.sh
 ```
 
-Das Skript fragt alles einmal ab und merkt es sich ausserhalb des Repos:
+The setup asks once for:
 
-- Adresse (`CENTRAL_BIND`, Default `0.0.0.0:7878`)
-- Claude-Login: Token aus `claude setup-token` oder am Ende einmal `/login`
-- Update-Repo (`owner/repo` mit den Releases) + optional read-only GitHub-Token fuer ein privates Repo
-- optional file-reptile: URL + Schluessel
+- the listen address (default `0.0.0.0:7878`)
+- your Claude login: a token from `claude setup-token`, or leave it empty and run `/login` at the end
+- the update repo (`owner/repo` with the releases) and, for a private repo, a read-only GitHub token
+- optionally a file-reptile file server: URL and key
 
-Legt User `central` an, installiert Rust + Claude Code, baut `centrald`, startet den Dienst und gibt am Ende
-den Kopplungs-Code fuers Handy aus. Nochmal ausfuehren aendert einzelne Werte (Enter behaelt den alten).
-Gespeichert in `/etc/claude-central.env` und `<data>/update.json` (beide nur root lesbar).
+It creates the user `central`, installs Rust and Claude Code, builds `centrald`, starts the service and prints a
+pairing code. Run it again to change a single value (Enter keeps the old one).
+Secrets are stored outside the repo, readable by root only: `/etc/claude-central.env` and `<data>/update.json`.
 
-Der Dienst laeuft als **root** mit `HOME=/home/central`, damit Claude die Kiste verwalten kann (Absicht).
-Von einem anderen Rechner aus geht auch `bash deploy/deploy.sh root@<server>`.
+From another machine you can also use `bash deploy/deploy.sh root@<server>`.
 
-Der Dienst lauscht auf Port 7878 mit TLS (selbstsigniertes Zertifikat, wird
-beim ersten Start erzeugt). Einstellungen ueber Umgebungsvariablen in
-`/etc/claude-central.env` (schreibt `setup.sh`):
+### Pair your phone
 
-| Variable | Default | |
-| --- | --- | --- |
-| `CENTRAL_BIND` | `127.0.0.1:7878` | Adresse |
-| `CENTRAL_DATA` | `~/.local/share/claude-central` | Sessions, Geraete, Zertifikat |
-| `CENTRAL_TLS` | an | `0` = ohne TLS (nur lokal zum Entwickeln) |
-| `CENTRAL_FR_URL` | leer | file-reptile-Server, leer = aus |
-| `CENTRAL_UPDATE_REPO` | leer | Update-Repo, falls `update.json` keins hat |
-| `CENTRAL_IDLE_SECS` | `1800` | danach wird ein ruhender `claude`-Prozess beendet, er kommt per `--resume` wieder |
-| `CENTRAL_WEB` | `<data>/web` | Ordner mit dem Web-Build der App |
-| `CENTRAL_HANG_SECS` | `3600` | ein Turn ohne eine Zeile von claude so lange gilt als haengend |
-| `CENTRAL_CLAUDE` | `claude` | Pfad zum claude-Binary (Tests: `/bin/false` oder ein Fake) |
-| `CENTRAL_APPS` | `/etc/claude-central/apps` | Adapter der angebundenen Apps (nur root-eigene werden ausgefuehrt) |
-| `CENTRAL_PAGES` | `/etc/claude-central/pages` | eigene Seiten (nur root-eigene werden ausgeliefert) |
+Install the APK from the latest release, enter `<server>:7878` and the code from the setup. The app pins the
+server's self-signed certificate on first contact and only talks to that one afterwards.
 
-Fuer die Bruecke am Laptop: `CENTRAL_BRIDGE_CONFIG` (Default `~/.config/claude-central/bridge.json`).
-
-Testinstanz neben dem echten Dienst: eigene `HOME`, `CENTRAL_DATA`, `CENTRAL_APPS`, `CENTRAL_PAGES` in `/tmp`,
-`CENTRAL_TLS=0`, `CENTRAL_BIND=127.0.0.1:<port>`, `CENTRAL_CLAUDE=/bin/false` (so wie `deploy/start-check.sh`),
-sonst laufen die echten Adapter und die echte ssh-Config wird angefasst.
-
-## Release und Update
-
-1. Version in `Cargo.toml` (Workspace) und `app/pubspec.yaml` hochsetzen, committen, pushen.
-2. Tag `vX.Y.Z` pushen. Der Workflow `.github/workflows/release.yml` laeuft auf GitHub-Runnern,
-   bricht ab, wenn der Tag nicht zur Version in `Cargo.toml` passt, prueft den Build mit `deploy/start-check.sh`
-   und legt Bundle (`centrald` + Web) und signierte APK ins Release.
-   Fuer die APK im Repo die Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` und `ANDROID_KEY_PASSWORD`
-   setzen (Key-Alias `central`), ohne sie wird die APK uebersprungen.
-3. Server und APK holen das Release selbst (Settings > Updates, read-only GitHub-Token). Der Server prueft alle
-   30 min, wartet solange eine Session arbeitet, prueft die sha256, tauscht Binary + Web und startet neu; startet
-   die neue Version nicht sauber, geht er beim naechsten Start auf die alte zurueck. Sofort: Settings > Updates > Check.
-
-Von Hand geht weiter `bash deploy/deploy.sh root@<server>` (baut auf dem Server aus dem Arbeitsstand).
-
-## Geraet koppeln
-
-Am einfachsten in der App: Settings > Devices gibt einen Code fuer das naechste Geraet. Am Server geht es als
-root mit dem `HOME` des Dienstes (sonst landet der Code in einem anderen Datenordner):
+New code later: in the app under Settings > Devices, or on the server:
 
 ```sh
-sudo env HOME=/home/central /home/central/bin/centrald pair            # Handy: darf alles
-sudo env HOME=/home/central /home/central/bin/centrald pair bridge     # Laptop: eingeschraenkt, siehe Sicherheit
+sudo env HOME=/home/central /home/central/bin/centrald pair          # phone: full access
+sudo env HOME=/home/central /home/central/bin/centrald pair bridge   # laptop: restricted
 ```
 
-Das gibt einen 6-stelligen Code aus (10 min gueltig, einmalig). In der App
-Adresse (`<server>:7878`) und Code eingeben. Die App merkt sich dabei das
-Zertifikat des Servers und verbindet sich danach nur noch mit genau diesem.
+The web app is at `https://<server>:7878`.
 
-## App
-
-```sh
-cd app
-flutter build apk --release      # build/app/outputs/flutter-apk/app-release.apk
-flutter build web --release      # build/web nach <data>/web kopieren -> https://<server>:7878
-```
-
-- Menue links oben: Sessions, neue Session, Usage, Hosts, Settings
-- Modus unten links: antippen schaltet weiter, lang druecken zeigt alle
-- Modell + Kontext unten rechts: antippen wechselt das Modell
-- Zeile eines Tools antippen klappt Eingabe und Ausgabe auf
-- Session lang druecken: umbenennen, loeschen
-
-## Bilder im Prompt
-
-Ein eingefuegtes Bild steht sofort als `[Image #n]` im Prompt und wird im Hintergrund
-an central geschickt (`POST /api/images`, liegt 30 Tage in `uploads/_img/`). Ist es
-dort, wird aus dem Platzhalter `[Image: <name>]`. Das ist normaler Text: kopieren,
-ausschneiden, in eine andere Session einfuegen oder neu laden nimmt das Bild mit, weil
-central den Namen beim Senden aufloest und fuer claude zu `[Image #1]`, `[Image #2]` ...
-macht. Wird vorher gesendet oder fehlt die Verbindung, geht das Bild wie frueher aus dem
-Tab mit. Pro Nachricht bis zu 100 Bilder (das Limit des Modells).
-
-## Seiten
-
-Eigene Web-Apps koennen als Menue-Eintrag neben Network erscheinen: Ordner
-`/etc/claude-central/pages/<id>/` mit `page.json` (`name`, `icon`, `dir`). centrald
-liefert `dir` unter `/pages/<id>/<ticket>/` aus, das Ticket gibt es nur fuer
-gekoppelte Geraete (`POST /api/pages/<id>/open`). Die App bettet die Seite ein:
-im Browser als iframe mit `sandbox="allow-scripts"`, am Handy als WebView, die nur das
-gepinnte Zertifikat und nur Adressen unter dem Ticket-Ordner zulaesst. Dazu schickt centrald
-`Content-Security-Policy: sandbox allow-scripts` mit: auch direkt geoeffnet (neuer Tab, WebView)
-hat die Seite einen Wegwerf-Origin, kommt nicht an den Token der Web-App und hat kein
-`localStorage`. Was sie sich merken will, gehoert in `_store`.
-
-Mit `"feed": true` in `page.json` darf die Seite neben ihren Dateien `_state` lesen (gleiches Ticket):
-Sessions mit Zustand, Art des letzten Tools (shell/edit/read/web/agent/think), offene Erlaubnis/Frage,
-Subagents, Apps mit up/down, 5h- und Wochen-Usage. Keine Befehle, Dateinamen oder Texte.
-
-Mit `"store": true` darf sie unter `_store` ein eigenes JSON bis 512 KB ablegen und lesen (`data/pages/<id>.json`),
-gemeinsam fuer alle Geraete: so sieht sie nach einem Neuladen oder auf einem anderen Bildschirm gleich aus.
-
-Eine Seite darf den ganzen Bildschirm nehmen (ihr eigener Vollbild-Knopf, `allow="fullscreen"` am Rahmen).
-Schickt sie `postMessage({fullscreen: bool, crt: bool})`, merkt sich die App das pro Seite und haengt es beim
-naechsten Oeffnen als `#fs&crt` an die Adresse, weil die Seite im Sandkasten keinen eigenen Speicher hat (nur Web).
-
-## Laptop
+### Laptop bridge
 
 ```sh
 cargo build --release -p central
-central pair <server>:7878 <code> --fp <fingerprint>   # beides aus `centrald pair bridge`
-claude mcp add -s user central -- /pfad/zu/central mcp
+central pair <server>:7878 <code> --fp <fingerprint>   # both from `centrald pair bridge`
+claude mcp add -s user central -- /path/to/central mcp
 ```
 
-Danach kann der Claude am Laptop dem zentralen eine Session mit Auftrag
-starten, Nachrichten schicken und mitlesen. Laptop zu, am Handy weiter.
-Modus geht nur `default` oder `plan`, jede Aenderung bestaetigt das Handy.
-
-Direkt im Terminal geht es auch:
+Or straight from the terminal:
 
 ```sh
 central sessions
-central new --name fix --cwd projects/foo "mach x"
-central send fix "und jetzt y"
+central new --name fix --cwd projects/foo "do x"
+central send fix "now do y"
 central read fix
 ```
 
-## Sicherheit
+## Update
 
-- kein Zugriff ohne gekoppeltes Geraet, Token pro Geraet (nur im `Authorization`-Header, `?token=` nur fuer
-  den Browser-WebSocket `/api/ws`), einzeln widerrufbar
-- TLS, Clients pinnen das Zertifikat
-- der Dienst und alle Sessions laufen als **root** (`HOME=/home/central`). Wer ein Handy-Token hat, hat damit
-  root auf der Kiste. Deshalb nur im Heimnetz/VPN, nie nach aussen offen
-- Adapter und Seiten nur aus root-eigenen, nicht fremd beschreibbaren Ordnern
+Server and app update themselves from the GitHub releases of the configured repo. The server checks every
+30 minutes, waits while a session is working, verifies the sha256, swaps binary and web app and restarts. If the
+new version does not start cleanly it rolls back on the next start. Right away: Settings > Updates > Check.
 
-| | phone (Handy, PC-App) | bridge (Laptop) |
+## Configuration
+
+Environment variables, set in `/etc/claude-central.env` (written by `setup.sh`):
+
+| Variable | Default | |
 | --- | --- | --- |
-| Sessions sehen, starten, schreiben, stoppen | ja | ja |
-| Modus `default` / `plan` | ja | ja |
-| Modus `acceptEdits` / `auto` | ja | nein (Start faellt auf `default`, Umschalten 403) |
-| Freigaben, Fragen, Login-Freigaben (`/api/approvals`) beantworten | ja | nein |
-| Sessions loeschen, Undo, Diff, Dateien ansehen | ja | nein |
-| Hosts, Apps-Aktionen, Ruhezeiten, Updates, Pairing-Codes | ja | nein |
-| Ordner-Auswahl (`/api/dirs`) | ganze Kiste | nur unter dem Home |
-| Berichte anlegen, Bilder hochladen, Verlauf lesen | ja | ja |
+| `CENTRAL_BIND` | `127.0.0.1:7878` | listen address |
+| `CENTRAL_DATA` | `~/.local/share/claude-central` | sessions, devices, certificate |
+| `CENTRAL_TLS` | on | `0` = no TLS (local development only) |
+| `CENTRAL_UPDATE_REPO` | empty | update repo if `update.json` has none |
+| `CENTRAL_FR_URL` | empty | file-reptile server, empty = off |
+| `CENTRAL_IDLE_SECS` | `1800` | an idle `claude` process is stopped after this and comes back via `--resume` |
+| `CENTRAL_HANG_SECS` | `3600` | a turn without output for this long counts as hanging |
+| `CENTRAL_WEB` | `<data>/web` | web build of the app |
+| `CENTRAL_CLAUDE` | `claude` | path to the claude binary |
+| `CENTRAL_APPS` | `/etc/claude-central/apps` | app adapters (only root-owned ones run) |
+| `CENTRAL_PAGES` | `/etc/claude-central/pages` | custom pages (only root-owned ones are served) |
 
-## Libraries
+Bridge: `CENTRAL_BRIDGE_CONFIG` (default `~/.config/claude-central/bridge.json`).
 
-Rust: axum, axum-server, tokio, tower, tower-http, rustls, rcgen, sha2, serde,
-serde_json, uuid, ureq, tar + flate2 (Update-Bundle, Log-Archiv), libc. Flutter: http, web_socket_channel, shared_preferences,
-crypto, webview_flutter (+ webview_flutter_android, Seiten am Handy), file_selector, package_info_plus,
-path_provider, open_filex, web. Schrift: Roboto Mono (Apache 2.0).
+### Pages
 
-## Design-Regeln
+A folder `/etc/claude-central/pages/<id>/` with `page.json` (`name`, `icon`, `dir`) adds a menu entry. centrald
+serves `dir` under `/pages/<id>/<ticket>/`, tickets only go to paired devices. The page runs sandboxed
+(`Content-Security-Policy: sandbox allow-scripts`, iframe in the browser, locked-down WebView on the phone) and
+never sees the app's token. Options in `page.json`:
 
-Monochrom, dunkel + hell, UI-Texte Englisch, keine grauen Hilfstexte. Look
-angelehnt an Claude Code im Terminal.
+- `"feed": true`: read-only `_state` (sessions and their state, apps up/down, usage; no commands or texts)
+- `"store": true`: a shared JSON store under `_store`, up to 512 KB
+
+### File server
+
+With `CENTRAL_FR_URL` and a key, paths from a file-reptile vault mentioned in a
+chat open right in the app, and the `fr` CLI in `deploy/` gives sessions access to vaults that allow it.
+
+## Security
+
+- no access without a paired device; one token per device, revocable, only in the `Authorization` header
+  (`?token=` only for the browser WebSocket)
+- TLS with a pinned certificate on every client
+- **the service and all sessions run as root** (`HOME=/home/central`) so Claude can manage the box.
+  A phone token is root on that machine. Keep it inside your LAN or VPN, never expose it to the internet.
+- adapters and pages only from root-owned folders nobody else can write
+
+| | phone (phone, PC) | bridge (laptop) |
+| --- | --- | --- |
+| see, start, write, stop sessions | yes | yes |
+| mode `default` / `plan` | yes | yes |
+| mode `acceptEdits` / `auto` | yes | no |
+| answer permissions, questions, sign-in requests | yes | no |
+| delete sessions, undo, diff, view files | yes | no |
+| hosts, app actions, quiet hours, updates, pairing codes | yes | no |
+| folder picker | whole box | home only |
+| reports, image upload, read history | yes | yes |
+
+## Development
+
+```sh
+cargo test --workspace                     # server + bridge
+cd app && flutter analyze && flutter test  # app
+```
+
+Test instance next to a real one: own `HOME`, `CENTRAL_DATA`, `CENTRAL_APPS`, `CENTRAL_PAGES` in `/tmp`,
+`CENTRAL_TLS=0`, `CENTRAL_BIND=127.0.0.1:<port>`, `CENTRAL_CLAUDE=/bin/false` (like `deploy/start-check.sh`).
+
+### Releases
+
+1. Bump the version in `Cargo.toml` and `app/pubspec.yaml`, commit, push.
+2. Push a tag `vX.Y.Z`. `.github/workflows/release.yml` checks that the tag matches `Cargo.toml`, runs the tests
+   and `deploy/start-check.sh`, and publishes the bundle (`centrald` + web) and the APK.
+3. For a signed APK set the repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and
+   `ANDROID_KEY_PASSWORD` (key alias `central`). Without them the APK is skipped.
+
+## Built with
+
+Rust: axum, tokio, rustls, rcgen, serde, ureq. Flutter: http, web_socket_channel, webview_flutter,
+shared_preferences. Font: Roboto Mono (Apache 2.0).

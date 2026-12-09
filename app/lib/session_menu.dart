@@ -23,7 +23,7 @@ bool autofixed(J s) => s['autofix'] == true || s['folder'] == 'auto-fixes' || (s
 // --- folders that central's own jobs write into, in this order under "Automatik"; ids stay what the jobs send
 const autoFolders = ['auto-fixes', 'waechter', 'chores', 'notizen', 'mc reviews'];
 
-String folderLabel(String f) => switch (f) { 'auto-fixes' => 'Autofixes', 'waechter' => 'Wächter', 'chores' => 'Chores', 'notizen' => 'Notizen', 'mc reviews' => 'MC-Reviews', _ => f };
+String folderLabel(String f) => switch (f) { 'auto-fixes' => 'Autofixes', 'waechter' => 'Watch', 'chores' => 'Chores', 'notizen' => 'Notes', 'mc reviews' => 'MC-Reviews', _ => f };
 
 IconData folderIcon(String f) => switch (f) {
       'auto-fixes' => Icons.healing_outlined,

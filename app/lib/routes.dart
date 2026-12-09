@@ -212,7 +212,7 @@ class Urls {
 
   ShellState? shell;
 
-  // --- phone: a session opened from a page (Wächter, Last night). back goes to that page, then to the
+  // --- phone: a session opened from a page (the watch page, Last night). back goes to that page, then to the
   // session that was open before. web has the browser history for that
   String? backPage, backFrom, backSession;
   bool get canBack => backPage != null && store.current == backFrom;
