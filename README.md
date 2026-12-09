@@ -1,5 +1,24 @@
-claude-central
-==============
+<div align="center">
+
+<img src="app/web/icons/Icon-192.png" width="96" alt="claude-central logo" />
+
+# claude-central
+
+**Claude Code on a box at home, driven from your phone.**
+
+[![Release](https://img.shields.io/github/v/release/MomoLuck/claude-central-public?style=flat-square)](https://github.com/MomoLuck/claude-central-public/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/MomoLuck/claude-central-public/release.yml?style=flat-square&label=build)](https://github.com/MomoLuck/claude-central-public/actions)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+![Rust](https://img.shields.io/badge/server-Rust-555?style=flat-square)
+![Flutter](https://img.shields.io/badge/app-Flutter-555?style=flat-square)
+
+[Installation](#installation) •
+[Pairing](#pairing-a-phone) •
+[Configuration](#configuration) •
+[Security](#security) •
+[Releases](https://github.com/MomoLuck/claude-central-public/releases)
+
+</div>
 
 claude-central keeps Claude Code running on a machine in your own network and
 lets you drive it from your phone or a browser. You start a session on the
@@ -10,10 +29,7 @@ notification and answer it with one tap.
 It runs the real `claude` CLI with your normal subscription login, not the API.
 It is meant for a LAN or a VPN, never for the open internet.
 
-[![Release](https://img.shields.io/github/v/release/MomoLuck/claude-central-public?style=flat-square)](https://github.com/MomoLuck/claude-central-public/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
-
-Licensed under MIT. Not affiliated with Anthropic.
+Not affiliated with Anthropic.
 
 ![Session, usage and hosts on the phone](docs/screenshots/overview.png)
 
